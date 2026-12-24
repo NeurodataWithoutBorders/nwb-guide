@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { createResultsForSession } from '../src/electron/frontend/utils/data'
+import { createResultsForSession, resolveMetadata } from '../src/electron/frontend/utils/data'
 import { mapSessions } from '../src/electron/frontend/utils/data'
 
 import baseMetadataSchema from '../src/schemas/base-metadata.schema'
@@ -36,4 +36,45 @@ test('removing all existing sessions will maintain the related subject entry on 
 
     updateResultsFromSubjects(results, subjects)
     expect(Object.keys(results)).toEqual(Object.keys(copy))
+})
+
+test('schema defaults are not added to ElectricalSeries metadata', () => {
+    const series = { name: 'ElectricalSeries', description: 'Raw traces' }
+
+    const seriesSchema = {
+        type: 'object',
+        tag: 'pynwb.ecephys.ElectricalSeries',
+        properties: {
+            name: { type: 'string' },
+            description: { type: 'string' },
+            conversion: { type: 'number', default: 1.0 },
+        },
+    }
+
+    const deviceSchema = { type: 'object', properties: { name: { type: 'string', default: 'Device' } } }
+
+    const globalState = {
+        project: {},
+        subjects: { subject: {} },
+        results: { subject: { session: { metadata: { Ecephys: { ElectricalSeries: series } } } } },
+        schema: {
+            metadata: {
+                subject: {
+                    session: {
+                        type: 'object',
+                        properties: {
+                            Ecephys: {
+                                type: 'object',
+                                properties: { ElectricalSeries: seriesSchema, Device: deviceSchema },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+
+    const { Ecephys } = resolveMetadata('subject', 'session', globalState)
+    expect(Ecephys.ElectricalSeries).toEqual(series)
+    expect(Ecephys.Device).toEqual({ name: 'Device' }) // Other defaults are still applied
 })
