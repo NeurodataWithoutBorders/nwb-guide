@@ -83,6 +83,9 @@ export function resolveProperties(properties = {}, target, globals = {}) {
     for (let name in properties) {
         const info = properties[name];
 
+        // NeuroConv reads values such as the conversion from the recording, and defaults added here would override them
+        if (info.tag === "pynwb.ecephys.ElectricalSeries") continue;
+
         const props = info.properties;
 
         if (!(name in target)) {
